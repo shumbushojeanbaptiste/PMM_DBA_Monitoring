@@ -1,0 +1,14 @@
+services:
+  pmm-server:
+    image: percona/pmm-server:3
+    container_name: pmm-server
+    restart: unless-stopped
+    ports:
+      - "${PMM_SERVER_PORT:-8445}:8443"
+    volumes:
+      - pmm-data:/srv
+
+volumes:
+  pmm-data:
+    external: true
+    name: pmm-data

@@ -1,0 +1,26 @@
+services:
+  pmm-client:
+    image: percona/pmm-client:3
+    container_name: pmm-client
+    restart: unless-stopped
+    environment:
+      PMM_AGENT_SETUP: "1"
+      PMM_AGENT_SETUP_NODE_NAME: "${PMM_NODE_NAME:-pmm-client}"
+      PMM_AGENT_SETUP_NODE_TYPE: container
+      PMM_AGENT_SERVER_ADDRESS: "host.docker.internal:${PMM_SERVER_PORT:-8445}"
+      PMM_AGENT_SERVER_USERNAME: service_token
+      PMM_AGENT_SERVER_PASSWORD: "${PMM_SERVICE_TOKEN:?Set PMM_SERVICE_TOKEN in the root .env file}"
+      PMM_AGENT_SERVER_INSECURE_TLS: "1"
+      PMM_AGENT_CONFIG_FILE: config/pmm-agent.yaml
+    volumes:
+      - pmm-client-config:/usr/local/percona/pmm/config
+    networks:
+      - pmm-monitoring
+
+volumes:
+  pmm-client-config:
+    name: pmm-client-config
+
+networks:
+  pmm-monitoring:
+    name: pmm-monitoring

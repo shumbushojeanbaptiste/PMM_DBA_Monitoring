@@ -1,0 +1,34 @@
+services:
+  pmm-server:
+    image: percona/pmm-server:3
+    container_name: pmm-server-production
+    restart: unless-stopped
+    ports:
+      - "${PMM_SERVER_BIND_ADDRESS:-127.0.0.1}:${PMM_SERVER_PORT:-8445}:8443"
+    volumes:
+      - pmm-server-data:/srv
+
+  pmm-client:
+    image: percona/pmm-client:3
+    container_name: pmm-client-production
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      PMM_AGENT_SETUP: "1"
+      PMM_AGENT_SETUP_NODE_NAME: "${PMM_NODE_NAME:-production-vps}"
+      PMM_AGENT_SETUP_NODE_TYPE: container
+      PMM_AGENT_SERVER_ADDRESS: "${PMM_SERVER_HOST:-127.0.0.1}:${PMM_SERVER_PORT:-8445}"
+      PMM_AGENT_SERVER_USERNAME: "${PMM_SERVER_USERNAME:-service_token}"
+      PMM_AGENT_SERVER_PASSWORD: "${PMM_SERVICE_TOKEN:-}"
+      PMM_AGENT_SERVER_INSECURE_TLS: "${PMM_SERVER_INSECURE_TLS:-0}"
+      PMM_AGENT_CONFIG_FILE: config/pmm-agent.yaml
+      MYSQL_SLOWLOG_FILE: "${MYSQL_SLOWLOG_FILE:?Set MYSQL_SLOWLOG_FILE in .env}"
+    volumes:
+      - pmm-client-config:/usr/local/percona/pmm/config
+      - "${MYSQL_SLOWLOG_DIR:?Set MYSQL_SLOWLOG_DIR in .env}:${MYSQL_SLOWLOG_DIR:?Set MYSQL_SLOWLOG_DIR in .env}:ro"
+
+volumes:
+  pmm-server-data:
+    name: pmm-production-server-data
+  pmm-client-config:
+    name: pmm-production-client-config
