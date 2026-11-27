@@ -80,11 +80,13 @@ $registeredJson = Invoke-PmmCompose -ComposeFile 'pmm_client\docker-compose.yml'
     '-T',
     'pmm-client',
     'pmm-admin',
+    'inventory',
     'list',
+    'services',
     '--json'
 )
 $registeredServices = ($registeredJson -join "`n") | ConvertFrom-Json
-$existingService = @($registeredServices.service | Where-Object {
+$existingService = @($registeredServices.services | Where-Object {
     $_.service_type -eq 'SERVICE_TYPE_MYSQL_SERVICE' -and
     $_.service_name -eq $ServiceName
 }).Count -gt 0

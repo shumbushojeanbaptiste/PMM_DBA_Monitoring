@@ -205,6 +205,59 @@ connect, check that MySQL listens on port `3306`, the monitoring account is
 allowed from the PMM Client network, and the database container is attached to
 `pmm-monitoring`.
 
+### `mysql-primary` replication container
+
+The running `mysql-primary` container publishes host port `3307`, but the PMM
+Client connects over the shared Docker network using `mysql-primary:3306`.
+Create a separate PMM account on this MySQL instance; do not reuse the app,
+backup, replication, or root accounts:
+
+```powershell
+docker exec -it mysql-primary mysql -uroot -p
+```
+
+In the MySQL prompt:
+
+```sql
+CREATE USER 'pmm_monitor'@'%' IDENTIFIED BY 'use-a-unique-monitoring-password'
+  WITH MAX_USER_CONNECTIONS 10;
+GRANT SELECT, PROCESS, REPLICATION CLIENT, RELOAD ON *.* TO 'pmm_monitor'@'%';
+GRANT SELECT ON performance_schema.* TO 'pmm_monitor'@'%';
+```
+
+Restrict the account's host to the `pmm-monitoring` subnet where possible.
+Because port `3307` is published on all host interfaces, restrict its inbound
+firewall access as well.
+
+Set the separate account values in the root `.env`:
+
+```dotenv
+MYSQL_PRIMARY_MONITOR_USER=pmm_monitor
+MYSQL_PRIMARY_MONITOR_PASSWORD=use-the-same-unique-monitoring-password
+```
+
+Then register it:
+
+```powershell
+.\scripts\connect_msql_contatiner_primary_server.ps1
+```
+
+The script attaches `mysql-primary` to `pmm-monitoring` without removing its
+existing network, and adds or updates the PMM service with cluster
+`mysql-dr-lab`, replication set `primary`, and `performance_schema` query
+analytics. It checks PMM Server inventory (not only the current client's local
+service list), so rerunning it updates an existing service instead of attempting
+a duplicate add. If that service belongs to a disconnected PMM Client agent, the
+script warns, removes the stale registration, and adds it to the currently
+connected client. Check registration with:
+
+```powershell
+docker exec pmm-client pmm-admin list
+```
+
+For replication dashboards and topology, register the replica containers too;
+monitoring only the primary cannot show metrics collected from the replicas.
+
 Use distinct `-ServiceName` values for separate MySQL instances. Rerunning the
 script with an existing service name updates that service in place. View
 registered services and MySQL dashboards in the PMM UI at
